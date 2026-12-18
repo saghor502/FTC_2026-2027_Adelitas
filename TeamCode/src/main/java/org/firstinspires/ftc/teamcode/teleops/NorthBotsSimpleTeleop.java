@@ -13,14 +13,14 @@ import org.firstinspires.ftc.teamcode.robot.Robot;
 //     left stick       drive / strafe
 //     right stick X    turn
 //     left trigger     slow mode
-//     dpad up / down   select FAR / NEAR shot
+//     dpad up / down   select FAR / NEAR shot (shown on telemetry)
 //     Y                spin up launcher at selected speed
 //     B                stop launcher
-//     right bumper     shoot (opens stopper once launcher is at speed)
 //   Gamepad 2 (operator)
 //     right / left trigger   intake in / out
-//     right / left bumper    manual stopper forward / reverse
-@TeleOp(name = "North-Bots starter")
+//     right bumper           shoot (opens stopper once launcher is at speed)
+//     left bumper            hold to open stopper manually
+@TeleOp(name = "North-Bots Teleop")
 public class NorthBotsSimpleTeleop extends OpMode {
     private static final double NORMAL_POWER_CAP = 0.80;
     private static final double SLOW_POWER_CAP = 0.25;
@@ -47,39 +47,38 @@ public class NorthBotsSimpleTeleop extends OpMode {
         chassis.mecanumDrive(driveInput * powerCap, strafeInput * powerCap, turnInput * powerCap, false);
 
         // --- GAMEPAD 1: Launcher ---
-        if (gamepad1.dpad_up) {
+        boolean modeChanged = false;
+        if (gamepad1.dpad_up && !shotFar) {
             shotFar = true;
-        } else if (gamepad1.dpad_down) {
+            modeChanged = true;
+        } else if (gamepad1.dpad_down && shotFar) {
             shotFar = false;
+            modeChanged = true;
         }
+        int shotVelocity = shotFar ? Robot.LAUNCHER_VELOCITY_FAR : Robot.LAUNCHER_VELOCITY_NEAR;
 
-        if (gamepad1.y) {
-            robot.setLauncherVelocity(shotFar ? Robot.LAUNCHER_VELOCITY_FAR : Robot.LAUNCHER_VELOCITY_NEAR);
+        // Y starts the launcher; changing mode while it spins switches speed right away
+        if (gamepad1.y || (modeChanged && robot.isLauncherRunning())) {
+            robot.setLauncherVelocity(shotVelocity);
         } else if (gamepad1.b) {
             robot.cancel();
         }
 
-        robot.launch(gamepad1.right_bumper);
-
         // --- GAMEPAD 2: Intake ---
         if (gamepad2.right_trigger >= 0.1) {
-            robot.setIntakePower(1.0);
+            robot.setIntakePower(gamepad2.right_trigger);
         } else if (gamepad2.left_trigger >= 0.1) {
-            robot.setIntakePower(-1.0);
+            robot.setIntakePower(-gamepad2.left_trigger);
         } else {
             robot.setIntakePower(0);
         }
 
-        // --- GAMEPAD 2: Manual stopper (only works when no shot is running) ---
-        if (gamepad2.right_bumper) {
-            robot.setStopperPower(1.0);
-        } else if (gamepad2.left_bumper) {
-            robot.setStopperPower(-1.0);
-        } else {
-            robot.setStopperPower(0);
-        }
+        // --- GAMEPAD 2: Shooting ---
+        robot.launch(gamepad2.right_bumper);
+        robot.setStopperOpen(gamepad2.left_bumper);
 
         // --- TELEMETRY ---
+        telemetry.addData("Shot Mode", "%s (%d ticks/s)", shotFar ? "FAR" : "NEAR", shotVelocity);
         robot.addTelemetry();
         telemetry.update();
     }

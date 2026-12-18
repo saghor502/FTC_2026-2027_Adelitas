@@ -10,7 +10,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 
-// Sole owner of the Control Hub IMU ("imu 1"): PID point turns + heading for field-centric drive.
+// Sole owner of the Control Hub IMU ("imu"): PID point turns + heading for field-centric drive.
 public class ImuTurning {
 
     // =========================================================
@@ -80,7 +80,7 @@ public class ImuTurning {
         this.chassis   = chassis;
         this.telemetry = telemetry;
 
-        imu = hardwareMap.get(IMU.class, "imu 1");
+        imu = hardwareMap.get(IMU.class, "imu");
         // Control Hub mounting (2026-2027 robot): logo facing LEFT, USB ports facing UP.
         // (2025-2026 robot was logo RIGHT, USB BACKWARD.)
         // If the hub is moved, update this or field-centric drive and turns will be wrong.
