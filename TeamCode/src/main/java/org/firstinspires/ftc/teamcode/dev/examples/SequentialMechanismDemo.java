@@ -67,7 +67,7 @@ public class SequentialMechanismDemo extends LinearOpMode {
             telemetry.addData("Pose", "(%.2f\", %.2f\") %.1f°", odometry.getX(), odometry.getY(), odometry.getHeadingDeg());
             telemetry.update();
         }
-        robot.setIntakePower(robot.STOP_SPEED);
+        robot.setIntakePower(0);
 
         // 2. Turn 90 degrees left. startTurn() once, then update() every loop until it settles —
         //    same usage pattern as ImuTurningTuner, just called inline instead of via a state.
@@ -84,9 +84,9 @@ public class SequentialMechanismDemo extends LinearOpMode {
         //    this demo is only about the flywheel motor itself turning on and off.
         telemetry.addLine("Step 3: spinning up launcher...");
         telemetry.update();
-        robot.setLauncherVelocity(Robot.LAUNCHER_VELOCITY_LEJOS);
+        robot.setLauncherVelocity(Robot.LAUNCHER_VELOCITY_FAR);
         sleep(LAUNCHER_HOLD_MS);
-        robot.setLauncherVelocity(robot.STOP_SPEED);
+        robot.setLauncherVelocity(0);
 
         telemetry.addLine("Sequence complete.");
         telemetry.update();

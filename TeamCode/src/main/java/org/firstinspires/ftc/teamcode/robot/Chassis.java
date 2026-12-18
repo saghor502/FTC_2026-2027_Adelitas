@@ -1,38 +1,3 @@
-// =============================================================================
-// FILE:    Chassis.java
-// PACKAGE: org.firstinspires.ftc.teamcode.robot
-// =============================================================================
-// DESCRIPTION:
-//   Controls the 4-wheel mecanum drivetrain.
-//   Handles motor setup, direction, power normalization, and all drive modes.
-//   This is the lowest-level movement class — every other class that needs
-//   to move the robot must go through Chassis.
-//
-// HARDWARE OWNERSHIP RULE:
-//   This class is the sole owner of the drive motors.
-//   No OpMode (autonomous or TeleOp) should ever call hardwareMap.get() for a drive motor.
-//   All movement must go through the methods in this class.
-//
-// HARDWARE REQUIRED (set these names in the Driver Hub robot config):
-//   "lf" — front-left  drive motor
-//   "rf" — front-right drive motor
-//   "lb" — back-left   drive motor
-//   "rb" — back-right  drive motor
-//
-// USED BY:
-//   - Odometry.java    (calls mecanumDrive / stopChasis during navigation)
-//   - ImuTurning.java  (calls turn / stopChasis during PID turns)
-//   - AdelitasTeleopV2 (calls mecanumDrive every loop)
-//   - Example autonomous OpModes
-//
-// HOW TO USE:
-//   1. Create once in OpMode.init():
-//        chassis = new Chassis(hardwareMap, telemetry);
-//   2. Drive the robot each loop:
-//        chassis.mecanumDrive(forward, strafe, rotate, slowMode);
-//   3. Stop when done:
-//        chassis.stopChasis();
-// =============================================================================
 package org.firstinspires.ftc.teamcode.robot;
 
 import com.qualcomm.hardware.lynx.LynxModule;
@@ -41,6 +6,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
+// Mecanum drivetrain. Hardware config names: "lf", "rf", "lb", "rb"
 public class Chassis {
     private Telemetry chassisTelemetry;
     private DcMotor leftFrontDrive, rightFrontDrive, leftBackDrive, rightBackDrive;
@@ -101,6 +67,24 @@ public class Chassis {
             leftBackDrive.setPower(leftBackPower);
             rightBackDrive.setPower(rightBackPower);
         }
+    }
+
+    // Mecanum wheels strafe slower than they drive forward; this compensates in field-centric mode.
+    private static final double STRAFE_CORRECTION = 1.1;
+
+    // Field-centric mecanum drive: "forward" is always away from the driver, no matter
+    // which way the robot faces. Chassis does not own the IMU — pass the heading in
+    // from ImuTurning.getHeadingRadians().
+    //   forward/strafe/rotate in range [-1, 1], powerCap in range [0, 1].
+    public void fieldCentricDrive(double forward, double strafe, double rotate,
+                                  double headingRadians, double powerCap){
+        // Rotate the joystick vector by -heading (field frame -> robot frame)
+        double cos = Math.cos(-headingRadians);
+        double sin = Math.sin(-headingRadians);
+        double robotStrafe  = (strafe * cos - forward * sin) * STRAFE_CORRECTION;
+        double robotForward =  strafe * sin + forward * cos;
+
+        mecanumDrive(robotForward * powerCap, robotStrafe * powerCap, rotate * powerCap, false);
     }
 
     // Drives all 4 motors at the same power. Positive = forward, negative = backward.

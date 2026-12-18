@@ -1,40 +1,3 @@
-// =============================================================================
-// FILE:    ImuTurning.java
-// PACKAGE: org.firstinspires.ftc.teamcode.robot
-// =============================================================================
-// DESCRIPTION:
-//   Standalone PID controller for rotating the robot to a target heading
-//   using the built-in IMU (gyroscope) on the Control Hub.
-//   Use this for point turns in TeleOp or simple autonomous steps that
-//   don't need full BFS path navigation.
-//   For heading alignment during navigation, Odometry.java handles it internally.
-//
-// HARDWARE OWNERSHIP RULE:
-//   This class is the sole owner of the IMU.
-//   No OpMode or other class should ever call hardwareMap.get() for the IMU.
-//   Odometry.java reads heading through this class — not through its own IMU instance.
-//
-// HARDWARE REQUIRED:
-//   "imu 1" — built-in IMU on the Control Hub (no extra wiring needed)
-//   Chassis instance — for sending turn power to the drive motors
-//
-// USED BY:
-//   - ImuTurningExample.java  (usage reference)
-//   - SimpleRobotMovementTest (legacy, uses old single-call API)
-//
-// HOW TO USE:
-//   1. Create once in OpMode.init():
-//        imuTurning = new ImuTurning(hardwareMap, telemetry, chassis);
-//   2. Start a turn (call once per turn, NOT every loop):
-//        imuTurning.startTurn(90);   // target heading in degrees
-//   3. Execute the turn (call every loop until it returns false):
-//        while (opModeIsActive() && imuTurning.update()) {
-//            telemetry.update();
-//        }
-//   4. To chain turns, call startTurn() again with the next target.
-//
-// TUNING — see TODO comments on the PID constants below.
-// =============================================================================
 package org.firstinspires.ftc.teamcode.robot;
 
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
@@ -47,6 +10,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 
+// Sole owner of the Control Hub IMU ("imu 1"): PID point turns + heading for field-centric drive.
 public class ImuTurning {
 
     // =========================================================
@@ -117,11 +81,13 @@ public class ImuTurning {
         this.telemetry = telemetry;
 
         imu = hardwareMap.get(IMU.class, "imu 1");
-        // Control Hub mounting: logo facing right, USB/HDMI edge facing the back of the robot.
+        // Control Hub mounting (2026-2027 robot): logo facing LEFT, USB ports facing UP.
+        // (2025-2026 robot was logo RIGHT, USB BACKWARD.)
+        // If the hub is moved, update this or field-centric drive and turns will be wrong.
         imu.initialize(new IMU.Parameters(
             new RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
-                RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD
+                RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP
             )
         ));
     }
@@ -203,6 +169,11 @@ public class ImuTurning {
     public double getHeading() {
         YawPitchRollAngles angles = imu.getRobotYawPitchRollAngles();
         return angles.getYaw(AngleUnit.DEGREES);
+    }
+
+    // Heading in radians — used by Chassis.fieldCentricDrive().
+    public double getHeadingRadians() {
+        return imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
     }
 
     // Resets the IMU yaw to 0. Called by Odometry.resetPose() so both
