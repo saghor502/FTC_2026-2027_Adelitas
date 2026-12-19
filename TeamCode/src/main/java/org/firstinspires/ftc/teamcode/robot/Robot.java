@@ -19,8 +19,8 @@ public class Robot {
     }
 
     // Launcher speeds in ticks/sec
-    public static int LAUNCHER_VELOCITY_FAR = 1300;
-    public static int LAUNCHER_VELOCITY_NEAR = 1200;
+    public static int LAUNCHER_VELOCITY_FAR = 1350;
+    public static int LAUNCHER_VELOCITY_NEAR = 1150;
     public static double LAUNCHER_MIN_VELOCITY_PERCENT = 0.95;
     // How fast the launcher slows down when switching FAR -> NEAR (ticks/sec per second)
     public static double LAUNCHER_DECELERATION = 500;
